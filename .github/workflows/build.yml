@@ -90,6 +90,14 @@ jobs:
           ls -l $OUT/system.img
           df -h /mnt
 
+      - name: Volcar errores del build
+        if: failure()
+        run: |
+          echo "=== out/error.log ==="
+          cat "$AOSP/out/error.log" 2>/dev/null | grep -E "^error:" | head -40 || echo "(sin error.log)"
+          df -h /mnt
+          free -h
+
       - name: Comprimir imagen
         run: |
           OUT=$AOSP/out/target/product/generic_arm64_ab
