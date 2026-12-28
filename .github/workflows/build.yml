@@ -13,14 +13,18 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 350
+    env:
+      AOSP: /mnt/aosp
     steps:
       - uses: actions/checkout@v4
 
       - name: Liberar disco (AOSP necesita ~60GB)
         uses: easimon/maximize-build-space@bb67daa4a202a2ea017b6410ea1f07da0c9a0251
         with:
-          root-reserve-mb: 3000
-          temp-reserve-mb: 500
+          root-reserve-mb: 4000
+          swap-size-mb: 8192
+          temp-reserve-mb: 1000
+          build-mount-path: /mnt
           remove-dotnet: "true"
           remove-android: "true"
           remove-haskell: "true"
@@ -29,9 +33,15 @@ jobs:
 
       - name: Diagnostico de disco y CPU
         run: |
-          echo "nucleos: $(nproc)"
+          nproc
           free -h
-          df -h /
+          df -h / /mnt
+
+      - name: Identidad git (repo init la exige)
+        run: |
+          git config --global user.name "a20s build"
+          git config --global user.email "build@a20s.local"
+          git config --global http.postBuffer 524288000
 
       - name: Dependencias
         run: |
@@ -50,19 +60,27 @@ jobs:
 
       - name: repo init + sync (AOSP 11 r48)
         run: |
-          mkdir -p $HOME/aosp && cd $HOME/aosp
+          set -e
+          mkdir -p "$AOSP" && cd "$AOSP"
           repo init -u https://android.googlesource.com/platform/manifest \
             -b android-11.0.0_r48 --depth=1 --partial-clone --clone-filter=blob:limit=10M
           repo sync -c -j4 --no-tags --no-clone-bundle --optimized-fetch
+          df -h /mnt
 
       - name: Aplicar parches de compatibilidad Treble
-        run: bash $GITHUB_WORKSPACE/tools/apply-patches.sh $HOME/aosp
+        run: bash $GITHUB_WORKSPACE/tools/apply-patches.sh "$AOSP"
 
       - name: Aplicar tweaks del A20s
-        run: bash $GITHUB_WORKSPACE/tools/apply-tweaks.sh $HOME/aosp
+        run: bash $GITHUB_WORKSPACE/tools/apply-tweaks.sh "$AOSP"
+
+      - name: Liberar el .repo (no hace falta para compilar)
+        run: |
+          du -sh "$AOSP/.repo" || true
+          rm -rf "$AOSP/.repo"
+          df -h /mnt
 
       - name: Compilar system image
-        working-directory: /home/runner/aosp
+        working-directory: /mnt/aosp
         run: |
           set -e
           source build/envsetup.sh
@@ -70,16 +88,16 @@ jobs:
           make -j4 systemimage
           OUT=out/target/product/generic_arm64_ab
           ls -l $OUT/system.img
-          du -h $OUT/system.img
+          df -h /mnt
 
       - name: Comprimir imagen
         run: |
-          OUT=$HOME/aosp/out/target/product/generic_arm64_ab
+          OUT=$AOSP/out/target/product/generic_arm64_ab
           xz -T0 -6 -k -f $OUT/system.img
           ls -lh $OUT/system.img.xz
 
       - uses: actions/upload-artifact@v4
         with:
           name: aosp11-a20s-system-${{ inputs.variant }}
-          path: /home/runner/aosp/out/target/product/generic_arm64_ab/system.img.xz
+          path: /mnt/aosp/out/target/product/generic_arm64_ab/system.img.xz
           retention-days: 15
