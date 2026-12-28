@@ -83,6 +83,12 @@ jobs:
       - name: Aplicar tweaks del A20s
         run: bash $GITHUB_WORKSPACE/tools/apply-tweaks.sh "$AOSP"
 
+      - name: Recorte extra del arbol (PLAN B, sin probar)
+        run: |
+          cd "$AOSP"
+          du -sh cts platform_testing prebuilts/qemu-kernel prebuilts/fuchsia_sdk || true
+          rm -rf cts platform_testing prebuilts/qemu-kernel prebuilts/fuchsia_sdk
+
       - name: Liberar el .repo (no hace falta para compilar)
         run: |
           du -sh "$AOSP/.repo" || true
