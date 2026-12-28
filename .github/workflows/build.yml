@@ -67,6 +67,9 @@ jobs:
           repo sync -c -j4 --no-tags --no-clone-bundle --optimized-fetch
           df -h /mnt
 
+      - name: Interfaces vendor (Phh, necesarias para los parches)
+        run: git clone --depth 1 -b android-11.0 https://github.com/phhusson/vendor_interfaces "$AOSP/vendor/interfaces"
+
       - name: Aplicar parches de compatibilidad Treble
         run: bash $GITHUB_WORKSPACE/tools/apply-patches.sh "$AOSP"
 
