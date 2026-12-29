@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 350
+    timeout-minutes: 360
     env:
       AOSP: /mnt/aosp
     steps:
@@ -40,8 +40,8 @@ jobs:
       - name: Liberar disco (AOSP necesita ~60GB)
         uses: easimon/maximize-build-space@bb67daa4a202a2ea017b6410ea1f07da0c9a0251
         with:
-          root-reserve-mb: 10000  # espacio para empaquetar la cache
-          swap-size-mb: 10240
+          root-reserve-mb: 6000
+          swap-size-mb: 4096
           temp-reserve-mb: 1000
           build-mount-path: /mnt
           remove-dotnet: "true"
@@ -68,7 +68,7 @@ jobs:
           sudo apt-get install -y -qq git-core gnupg flex bison build-essential zip curl \
             zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 libncurses5 lib32ncurses5-dev \
             x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc \
-            unzip fontconfig python3 rsync ccache
+            unzip fontconfig python3 rsync
 
       - name: Instalar repo
         run: |
@@ -99,14 +99,9 @@ jobs:
         run: |
           du -sh "$AOSP/.repo" || true
           rm -rf "$AOSP/.repo"
+          du -sh "$AOSP/prebuilts/qemu-kernel" || true
+          rm -rf "$AOSP/prebuilts/qemu-kernel"   # kernels del emulador, no van en system.img
           df -h /mnt
-
-      - name: Restaurar ccache
-        uses: actions/cache/restore@v4
-        with:
-          path: /mnt/aosp/out/ccache
-          key: ccache-${{ inputs.variant }}-${{ github.run_id }}
-          restore-keys: ccache-${{ inputs.variant }}-
 
       - name: Compilar system image
         working-directory: /mnt/aosp
@@ -114,10 +109,6 @@ jobs:
           set -e
           source build/envsetup.sh
           lunch aosp_arm64_ab-${{ inputs.variant }}
-          export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache CCACHE_DIR=$PWD/out/ccache
-          mkdir -p "$CCACHE_DIR"
-          ccache -M 8G
-          ccache -z
           mkdir -p /mnt/tmp out
           export TMPDIR=/mnt/tmp
           # Menos trabajo y menos RAM: sin dexpreopt ni volcados de ABI, un trabajo pesado a la vez
@@ -127,19 +118,11 @@ jobs:
             done ) &
           trap "kill $! 2>/dev/null" EXIT
           # La salida completa va a archivo: imprimirla entera satura el runner
-          timeout -k 5m -s INT 290m nice build/soong/soong_ui.bash --make-mode -j4 systemimage > out/build.log 2>&1
+          timeout -k 5m -s INT 320m nice build/soong/soong_ui.bash --make-mode -j4 systemimage > out/build.log 2>&1
           OUT=out/target/product/generic_arm64_ab
           SIZE=$(stat -c %s $OUT/system.img)
           echo "system.img: $SIZE bytes (particion: 4026531840)"
           test "$SIZE" -le 4026531840
-          ccache -s
-
-      - name: Guardar ccache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: /mnt/aosp/out/ccache
-          key: ccache-${{ inputs.variant }}-${{ github.run_id }}
 
       - name: Volcar errores del build
         if: failure()
@@ -167,10 +150,10 @@ jobs:
 
   reintentar:
     needs: build
-    if: failure() && inputs.intento < 4
+    if: failure() && inputs.intento < 2
     runs-on: ubuntu-latest
     steps:
-      - name: Relanzar reutilizando la cache
+      - name: Un reintento (por si el runner se cae)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
