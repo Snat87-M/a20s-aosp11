@@ -127,7 +127,7 @@ jobs:
           mkdir -p /mnt/tmp
           export TMPDIR=/mnt/tmp TMP=/mnt/tmp TEMP=/mnt/tmp
           export WITH_DEXPREOPT=false DONT_DEXPREOPT_PREBUILTS=true
-export SKIP_ABI_CHECKS=true
+          export SKIP_ABI_CHECKS=true
           export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache CCACHE_DIR=$PWD/out/ccache
           mkdir -p "$CCACHE_DIR"
           # Comprimido: entran el doble de objetos en el mismo limite del cache
