@@ -28,9 +28,9 @@ BOARD_VENDORIMAGE_PARTITION_SIZE := 1006632960
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_FLASH_BLOCK_SIZE := 131072
 
-# Sin A/B y sin dynamic partitions: el equipo salio con Android 9
-AB_OTA_UPDATER := false
-PRODUCT_USE_DYNAMIC_PARTITIONS := false
+# Sin A/B y sin dynamic partitions: el equipo salio con Android 9.
+# AB_OTA_UPDATER y PRODUCT_USE_DYNAMIC_PARTITIONS se ponen en el producto:
+# en BoardConfig son de solo lectura y rompen el lunch.
 BOARD_USES_METADATA_PARTITION := false
 
 # system-as-root, A-only

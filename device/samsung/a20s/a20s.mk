@@ -12,6 +12,10 @@ PRODUCT_MANUFACTURER := samsung
 
 PRODUCT_CHARACTERISTICS := nosdcard
 
+# Particiones fisicas, sin A/B y sin dinamicas
+PRODUCT_USE_DYNAMIC_PARTITIONS := false
+AB_OTA_UPDATER := false
+
 # Animacion de arranque propia (tools/bootanimation.py la genera)
 PRODUCT_COPY_FILES += \
     device/samsung/a20s/prebuilt/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
