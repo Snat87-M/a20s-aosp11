@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest del sistema (no del vendor). El vendor stock declara sus propios
+  HALs en /vendor/etc/vintf/manifest.xml; aca van solo los que sirve el
+  sistema. Si checkvintf pide alguno mas, el log lo dice por nombre.
+-->
+<manifest version="1.0" type="device">
+    <hal format="hidl">
+        <name>android.hidl.allocator</name>
+        <transport>hwbinder</transport>
+        <version>1.0</version>
+        <interface>
+            <name>IAllocator</name>
+            <instance>ashmem</instance>
+        </interface>
+    </hal>
+</manifest>

@@ -48,3 +48,6 @@ BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := ext4
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_COPY_OUT_VENDOR := vendor
+
+# Manifest del sistema (los HALs del vendor los declara el vendor)
+DEVICE_MANIFEST_FILE := device/samsung/a20s/vintf/manifest.xml

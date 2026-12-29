@@ -12,6 +12,10 @@ PRODUCT_MANUFACTURER := samsung
 
 PRODUCT_CHARACTERISTICS := nosdcard
 
+# Overlay propio: los defaults del sistema salen de fabrica con los valores
+# de este telefono, no con los genericos de AOSP.
+DEVICE_PACKAGE_OVERLAYS += device/samsung/a20s/overlay
+
 # Apps minimas (el resto no se compila)
 PRODUCT_PACKAGES += \
     Camera2 \
@@ -19,7 +23,7 @@ PRODUCT_PACKAGES += \
     Dialer \
     Messaging \
     Gallery2 \
-    Jelly \
+    webview \
     Launcher3QuickStep \
     Settings \
     SystemUI

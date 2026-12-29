@@ -8,6 +8,11 @@ on:
         type: choice
         options: [user, userdebug]
         default: user
+      product:
+        description: "Producto a compilar"
+        type: choice
+        options: [aosp_arm64_ab, a20s]
+        default: aosp_arm64_ab
       intento:
         description: "Numero de intento (lo usa el reintento automatico)"
         type: number
@@ -88,6 +93,15 @@ jobs:
       - name: Aplicar parches de compatibilidad Treble
         run: bash $GITHUB_WORKSPACE/tools/apply-patches.sh "$AOSP"
 
+      - name: Copiar el device tree del A20s al arbol de AOSP
+        if: inputs.product == 'a20s'
+        run: |
+          mkdir -p "$AOSP/device/samsung"
+          cp -r "$GITHUB_WORKSPACE/device/samsung/a20s" "$AOSP/device/samsung/"
+          ls "$AOSP/device/samsung/a20s"
+          echo "--- producto ---"
+          cat "$AOSP/device/samsung/a20s/AndroidProducts.mk"
+
       - name: Aplicar tweaks del A20s
         run: bash $GITHUB_WORKSPACE/tools/apply-tweaks.sh "$AOSP"
 
@@ -101,15 +115,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /mnt/aosp/out/ccache
-          key: ccache-${{ inputs.variant }}-${{ github.run_id }}
-          restore-keys: ccache-${{ inputs.variant }}-
+          key: ccache-${{ inputs.product }}-${{ inputs.variant }}-${{ github.run_id }}
+          restore-keys: ccache-${{ inputs.product }}-${{ inputs.variant }}-
 
       - name: Compilar system image
         working-directory: /mnt/aosp
         run: |
           set -e
           source build/envsetup.sh
-          lunch aosp_arm64_ab-${{ inputs.variant }}
+          lunch ${{ inputs.product }}-${{ inputs.variant }}
           mkdir -p /mnt/tmp
           export TMPDIR=/mnt/tmp TMP=/mnt/tmp TEMP=/mnt/tmp
           export WITH_DEXPREOPT=false DONT_DEXPREOPT_PREBUILTS=true
@@ -154,7 +168,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: /mnt/aosp/out/ccache
-          key: ccache-${{ inputs.variant }}-${{ github.run_id }}
+          key: ccache-${{ inputs.product }}-${{ inputs.variant }}-${{ github.run_id }}
 
       - name: Volcar errores del build
         if: failure()
@@ -192,4 +206,4 @@ jobs:
           siguiente=$(( ${{ inputs.intento }} + 1 ))
           echo "intento ${{ inputs.intento }} fallo; lanzo el $siguiente"
           gh workflow run build.yml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
-            -f variant=${{ inputs.variant }} -f intento=$siguiente
+            -f variant=${{ inputs.variant }} -f product=${{ inputs.product }} -f intento=$siguiente
