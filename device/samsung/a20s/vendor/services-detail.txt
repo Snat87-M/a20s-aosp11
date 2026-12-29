@@ -1,0 +1,20 @@
+     48     user system
+     32     class hal
+     31     group system
+     15     class main
+      9     user root
+      9     user radio
+      8     class late_start
+      8     class core
+      7     user wifi
+      6     class early_hal
+      4     user media
+      3     class hal animation
+      2     group wifi inet net_raw net_admin
+      2     group wifi gps
+      2     group wifi
+      2     group system media mediadrm drmrpc
+      2     group system input
+      2     group system drmrpc 
+      2     group system drmrpc
+      2     group radio cache inet misc audio log oem_2901 system drmrpc vpn readproc wakelock

@@ -1,0 +1,97 @@
+# HALs que declara el vendor stock (fuente: VINTF del firmware)
+android.hardware.atrace 1.0
+android.hardware.audio 6.0 @6.0::IDevicesFactory/default
+android.hardware.audio.effect 6.0 @6.0::IEffectsFactory/default
+android.hardware.biometrics.fingerprint 2.1
+android.hardware.bluetooth 1.0 @1.0::IBluetoothHci/default
+android.hardware.bluetooth.audio 2.0 @2.0::IBluetoothAudioProvidersFactory/default
+android.hardware.camera.provider 2.4 @2.4::ICameraProvider/legacy/0
+android.hardware.cas 1.2
+android.hardware.configstore 1.1 @1.1::ISurfaceFlingerConfigs/default
+android.hardware.drm @1.3::ICryptoFactory/clearkey @1.3::ICryptoFactory/widevine @1.3::IDrmFactory/clearkey @1.3::IDrmFactory/widevine
+android.hardware.dumpstate 1.1
+android.hardware.gatekeeper 1.0 @1.0::IGatekeeper/default
+android.hardware.gnss @1.1::IGnss/default @2.1::IGnss/default
+android.hardware.graphics.allocator 2.0 @2.0::IAllocator/default
+android.hardware.graphics.composer 2.1 @2.1::IComposer/default
+android.hardware.graphics.mapper 2.0 @2.0::IMapper/default
+android.hardware.health 2.0 @2.0::IHealth/default @2.1::IHealth/default
+android.hardware.keymaster 4.0 @4.0::IKeymasterDevice/default
+android.hardware.light ILights/default
+android.hardware.media.c2 1.0
+android.hardware.media.omx 1.0 @1.0::IOmx/default @1.0::IOmxStore/default
+android.hardware.memtrack 1.0 @1.0::IMemtrack/default
+android.hardware.power 1.0 @1.0::IPower/default
+android.hardware.radio @1.2::ISap/slot1 @1.2::ISap/slot2 @1.4::IRadio/slot1 @1.4::IRadio/slot2
+android.hardware.radio.config 1.1 @1.1::IRadioConfig/default
+android.hardware.radio.deprecated
+android.hardware.renderscript 1.0 @1.0::IDevice/default
+android.hardware.sensors 1.0 @1.0::ISensors/default
+android.hardware.tetheroffload.config 1.0 @1.0::IOffloadConfig/default
+android.hardware.tetheroffload.control 1.0 @1.0::IOffloadControl/default
+android.hardware.thermal @1.0::IThermal/default @2.0::IThermal/default
+android.hardware.usb 1.1
+android.hardware.vibrator 1.3 @1.3::IVibrator/default IVibrator/default
+android.hardware.wifi 1.4
+android.hardware.wifi.hostapd 1.2
+android.hardware.wifi.supplicant 1.3
+com.fingerprints.extension 1.0 @1.0::IFingerprintNavigation/default @1.0::IFingerprintSensorTest/default
+com.qualcomm.qti.dpm.api
+interfaces.factoryAta 1.0 @1.0::IFactoryAta/default
+interfaces.factoryInterface 1.0 @1.0::IFactoryInterface/default
+vendor.display.color 1.0 @1.0::IDisplayColor/default
+vendor.display.config 2.0 @2.0::IDisplayConfig/default
+vendor.display.postproc 1.0 @1.0::IDisplayPostproc/default
+vendor.egistec.hardware.fingerprint 4.0 @4.0::IBiometricsFingerprintRbs/default
+vendor.fpsensor.hardware.fpsensorhidlsvc 2.0 @2.0::IFpsensorHidlSvc/default
+vendor.microtrust.hardware.ifaa 1.0 @1.0::IIFAADevice/default
+vendor.qti.data.factory
+vendor.qti.esepowermanager 1.1 @1.1::IEsePowerManager/default
+vendor.qti.hardware.bluetooth_sar 1.1 @1.1::IBluetoothSar/default
+vendor.qti.hardware.btconfigstore 2.0 @2.0::IBTConfigStore/default
+vendor.qti.hardware.capabilityconfigstore 1.0 @1.0::ICapabilityConfigStore/default
+vendor.qti.hardware.cryptfshw 1.0 @1.0::ICryptfsHw/default
+vendor.qti.hardware.data.connection
+vendor.qti.hardware.data.latency
+vendor.qti.hardware.dsp 1.0 @1.0::IDspService/dspservice
+vendor.qti.hardware.embmssl
+vendor.qti.hardware.fstman 1.0 @1.0::IFstManager/default
+vendor.qti.hardware.perf 2.2 @2.2::IPerf/default
+vendor.qti.hardware.qseecom 1.0 @1.0::IQSEECom/default
+vendor.qti.hardware.qteeconnector 1.0 @1.0::IAppConnector/default @1.0::IGPAppConnector/default
+vendor.qti.hardware.radio.am
+vendor.qti.hardware.radio.ims
+vendor.qti.hardware.radio.internal.deviceinfo
+vendor.qti.hardware.radio.lpa
+vendor.qti.hardware.radio.qcrilhook
+vendor.qti.hardware.radio.qtiradio
+vendor.qti.hardware.radio.uim
+vendor.qti.hardware.radio.uim_remote_client
+vendor.qti.hardware.radio.uim_remote_server
+vendor.qti.hardware.soter 1.0 @1.0::ISoter/default
+vendor.qti.hardware.tui_comm 1.0 @1.0::ITuiComm/default
+vendor.samsung.hardware.audio 1.0 @1.0::ISehDevicesFactory/default
+vendor.samsung.hardware.gnss 2.0 @2.0::ISehGnss/default
+vendor.samsung.hardware.health 2.0
+vendor.samsung.hardware.hqm 1.0
+vendor.samsung.hardware.hyper ISehHyPer/default
+vendor.samsung.hardware.media.converter 1.0 @1.0::ISehColorConverterStore/default
+vendor.samsung.hardware.miscpower 2.0 @2.0::ISehMiscPower/default
+vendor.samsung.hardware.radio 2.1 @2.1::ISehRadio/slot1 @2.1::ISehRadio/slot2
+vendor.samsung.hardware.radio.bridge 2.0 @2.0::ISehBridge/slot1 @2.0::ISehBridge/slot2
+vendor.samsung.hardware.radio.channel 2.0 @2.0::ISehChannel/epdgd @2.0::ISehChannel/epdgd2 @2.0::ISehChannel/imsd @2.0::ISehChannel/imsd2
+vendor.samsung.hardware.security.drk 2.0 @2.0::ISehDrk/default
+vendor.samsung.hardware.security.engmode 1.0
+vendor.samsung.hardware.security.vaultkeeper 2.0
+vendor.samsung.hardware.security.widevine.keyprov 1.0 @1.0::ISehWidevineKeyProvisioning/default
+vendor.samsung.hardware.sysinput 1.1 @1.1::ISehSysInputDev/default
+vendor.samsung.hardware.thermal 1.0
+vendor.samsung.hardware.vibrator 2.2 @2.2::ISehVibrator/default
+vendor.samsung.hardware.wifi 2.1
+vendor.samsung.hardware.wifi.hostapd 3.0
+vendor.samsung.hardware.wifi.supplicant 3.0 @3.0::ISehSupplicant/default
+wosface.hardware.biometrics.face 1.0 @1.0::IBiometricsFace/default
+
+# Binarios HAL en /bin/hw y /lib64/hw
+vendor.qti.hardware.cryptfshw@1.0-service-qti
+hwcomposer.msm8953.so

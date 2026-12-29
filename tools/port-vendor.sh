@@ -12,7 +12,7 @@ W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 RAW="$W/vendor.raw"
 
-python3 "$HERE/sparse.py" "$IMG" "$RAW" 2>/dev/null || cp "$IMG" "$RAW"
+python3 "$HERE/sparse.py" to-raw "$IMG" "$RAW" >/dev/null 2>&1 || cp "$IMG" "$RAW"
 
 if ! "$DBG" -R "ls /" "$RAW" >/dev/null 2>&1; then
     echo "ERROR: no pude leer el ext4 de $IMG"; exit 1
@@ -20,7 +20,7 @@ fi
 
 echo "== extrayendo configuracion (sin blobs)"
 mkdir -p "$W/root"
-"$DBG" -R "rdump /etc $W/root/etc" "$RAW" >/dev/null 2>&1
+"$DBG" -R "rdump /etc $W/root" "$RAW" >/dev/null 2>&1
 "$DBG" -R "dump /build.prop $W/root/build.prop" "$RAW" >/dev/null 2>&1
 "$DBG" -R "ls -l /bin/hw" "$RAW" > "$W/hw.txt" 2>/dev/null
 "$DBG" -R "ls -l /lib64/hw" "$RAW" > "$W/hw64.txt" 2>/dev/null
