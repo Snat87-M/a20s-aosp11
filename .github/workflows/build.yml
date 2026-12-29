@@ -8,6 +8,18 @@ on:
         type: choice
         options: [user, userdebug]
         default: user
+      intento:
+        description: "Numero de intento (lo usa el reintento automatico)"
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: build-estable
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -29,7 +41,7 @@ jobs:
         uses: easimon/maximize-build-space@bb67daa4a202a2ea017b6410ea1f07da0c9a0251
         with:
           root-reserve-mb: 10000  # espacio para empaquetar la cache
-          swap-size-mb: 8192
+          swap-size-mb: 10240
           temp-reserve-mb: 1000
           build-mount-path: /mnt
           remove-dotnet: "true"
@@ -104,13 +116,23 @@ jobs:
           lunch aosp_arm64_ab-${{ inputs.variant }}
           export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache CCACHE_DIR=$PWD/out/ccache
           mkdir -p "$CCACHE_DIR"
-          ccache -M 6G
+          ccache -M 8G
           ccache -z
-          # Cortar antes del limite del job para alcanzar a guardar la cache
-          timeout -k 5m -s INT 290m build/soong/soong_ui.bash --make-mode -j4 systemimage
+          mkdir -p /mnt/tmp out
+          export TMPDIR=/mnt/tmp
+          # Menos trabajo y menos RAM: sin dexpreopt ni volcados de ABI, un trabajo pesado a la vez
+          export WITH_DEXPREOPT=false SKIP_ABI_CHECKS=true NINJA_HIGHMEM_NUM_JOBS=1
+          ( while sleep 300; do
+              echo "[progreso] $(tail -c 2000 out/build.log | grep -oE '^\[ *[0-9]+%' | tail -1) disco $(df -h /mnt | awk 'NR==2{print $4}') ram $(free -m | awk '/Mem:/{print $7}')MB"
+            done ) &
+          trap "kill $! 2>/dev/null" EXIT
+          # La salida completa va a archivo: imprimirla entera satura el runner
+          timeout -k 5m -s INT 290m nice build/soong/soong_ui.bash --make-mode -j4 systemimage > out/build.log 2>&1
           OUT=out/target/product/generic_arm64_ab
-          ls -l $OUT/system.img
-          df -h /mnt
+          SIZE=$(stat -c %s $OUT/system.img)
+          echo "system.img: $SIZE bytes (particion: 4026531840)"
+          test "$SIZE" -le 4026531840
+          ccache -s
 
       - name: Guardar ccache
         if: always()
@@ -123,7 +145,8 @@ jobs:
         if: failure()
         run: |
           echo "=== out/error.log ==="
-          cat "$AOSP/out/error.log" 2>/dev/null | grep -E "^error:" | head -40 || echo "(sin error.log)"
+          grep -E "^error:|^FAILED:|error: " "$AOSP/out/build.log" | head -40 || true
+          tail -30 "$AOSP/out/build.log" || true
           df -h /mnt
           free -h
 
@@ -132,9 +155,24 @@ jobs:
           OUT=$AOSP/out/target/product/generic_arm64_ab
           xz -T0 -6 -k -f $OUT/system.img
           ls -lh $OUT/system.img.xz
+          (cd $OUT && sha256sum system.img system.img.xz > SHA256.txt)
 
       - uses: actions/upload-artifact@v4
         with:
           name: aosp11-a20s-system-${{ inputs.variant }}
-          path: /mnt/aosp/out/target/product/generic_arm64_ab/system.img.xz
+          path: |
+            /mnt/aosp/out/target/product/generic_arm64_ab/system.img.xz
+            /mnt/aosp/out/target/product/generic_arm64_ab/SHA256.txt
           retention-days: 15
+
+  reintentar:
+    needs: build
+    if: failure() && inputs.intento < 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relanzar reutilizando la cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f variant=${{ inputs.variant }} -f intento=$(( ${{ inputs.intento }} + 1 ))
