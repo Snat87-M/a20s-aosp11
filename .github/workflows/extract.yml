@@ -34,15 +34,25 @@ jobs:
           sudo mkdir -p /mnt/fw && sudo chown "$USER" /mnt/fw && cd /mnt/fw
           gdown --quiet -O fw.zip "https://drive.google.com/uc?id=$DRIVE_ID"
           unzip -q fw.zip 'AP_*' && rm fw.zip
-          tar -xf AP_* super.img.lz4 && rm AP_*
-          lz4 -d -q --rm super.img.lz4 super.img
-          simg2img super.img super.raw && rm super.img
-          python3 -I "$RUNNER_TEMP/lp/lpunpack.py" -p vendor super.raw out
-          rm super.raw
+          echo "=== Contenido del AP ==="; tar -tvf AP_* | tee ap-contents.txt
+          mkdir out
+          if grep -q ' super\.img' ap-contents.txt; then
+            tar -xf AP_* --wildcards 'super.img*' && rm AP_*
+            [ -f super.img.lz4 ] && lz4 -d -q --rm super.img.lz4 super.img
+            simg2img super.img super.raw && rm super.img
+            python3 -I "$RUNNER_TEMP/lp/lpunpack.py" -p vendor super.raw out
+            rm super.raw
+          else
+            tar -xf AP_* --wildcards 'vendor.img*' && rm AP_*
+            for f in vendor.img*.lz4; do [ -f "$f" ] && lz4 -d -q --rm "$f" "${f%.lz4}"; done
+            f=$(ls vendor.img* | head -1)
+            if file "$f" | grep -q 'Android sparse'; then simg2img "$f" out/vendor.img; else mv "$f" out/vendor.img; fi
+          fi
 
       - name: Guardar solo listas y configuracion (sin blobs)
         run: |
           cd /mnt/fw && mkdir -p mnt info
+          cp ap-contents.txt info/
           sudo mount -o ro,loop out/vendor.img mnt
           (cd mnt && sudo find . -printf '%M %s %p %l\n' | sort -k3) > info/vendor-files.txt
           sudo cat mnt/build.prop > info/vendor-build.prop
