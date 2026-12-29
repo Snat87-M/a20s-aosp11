@@ -21,3 +21,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # --- Paquetes que SI queremos (ver tools/apply-tweaks.sh) ---
 # Dialer, Messaging, Contacts, Camera2, Settings, Launcher3QuickStep, SystemUI
 # llegan por el producto; galeria y navegador se anaden aparte.
+
+# Energia: lmkd, freezer, bateria
+$(call inherit-product, $(dir $(lastword $(MAKEFILE_LIST)))a20s_power.mk)
