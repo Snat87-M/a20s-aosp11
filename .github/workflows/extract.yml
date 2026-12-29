@@ -41,7 +41,8 @@ jobs:
           for f in *.tar.md5; do $A md5 "$f" | tee -a resumen.txt; done
           rm -f BL_* CP_* CSC_* HOME_CSC_*
           for img in system vendor; do
-            echo "$img: $(tar -xOf AP_* $img.img.ext4.lz4 | lz4 -dc 2>/dev/null | $A sparse -)" | tee -a resumen.txt
+            sz=$(tar -xOf AP_* "$img.img.ext4.lz4" 2>/dev/null | lz4 -dc 2>/dev/null | $A sparse - 2>/dev/null || true)
+            echo "$img: ${sz:-no se pudo medir}" | tee -a resumen.txt
           done
           tar -xf AP_* boot.img.lz4 && lz4 -d -q --rm boot.img.lz4 boot.img
           $A boot boot.img | tee -a resumen.txt && rm boot.img
@@ -102,7 +103,7 @@ jobs:
           } | tee info/analisis.txt
           cat resumen.txt
           sudo umount mnt
-          wc -l info/*
+          find info -type f -exec wc -l {} + | tail -20
 
       - uses: actions/upload-artifact@v4
         with:
