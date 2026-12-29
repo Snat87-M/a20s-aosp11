@@ -1,0 +1,57 @@
+name: Extraer info del vendor
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID del ZIP del firmware en Google Drive"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Ocultar el ID en los logs
+        run: |
+          ID=$(jq -r .inputs.drive_id "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$ID"
+          echo "DRIVE_ID=$ID" >> "$GITHUB_ENV"
+
+      - name: Herramientas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lz4 android-sdk-libsparse-utils
+          pip install -q gdown
+          git clone -q https://github.com/unix3dgforce/lpunpack "$RUNNER_TEMP/lp"
+          git -C "$RUNNER_TEMP/lp" checkout -q c59b8f3b069c5a8aa438a049fa4a091177172434
+
+      - name: Descargar y abrir el firmware
+        run: |
+          sudo mkdir -p /mnt/fw && sudo chown "$USER" /mnt/fw && cd /mnt/fw
+          gdown --quiet -O fw.zip "https://drive.google.com/uc?id=$DRIVE_ID"
+          unzip -q fw.zip 'AP_*' && rm fw.zip
+          tar -xf AP_* super.img.lz4 && rm AP_*
+          lz4 -d -q --rm super.img.lz4 super.img
+          simg2img super.img super.raw && rm super.img
+          python3 -I "$RUNNER_TEMP/lp/lpunpack.py" -p vendor super.raw out
+          rm super.raw
+
+      - name: Guardar solo listas y configuracion (sin blobs)
+        run: |
+          cd /mnt/fw && mkdir -p mnt info
+          sudo mount -o ro,loop out/vendor.img mnt
+          (cd mnt && sudo find . -printf '%M %s %p %l\n' | sort -k3) > info/vendor-files.txt
+          sudo cat mnt/build.prop > info/vendor-build.prop
+          sudo cat mnt/etc/vintf/manifest.xml > info/vintf-manifest.xml
+          sudo umount mnt
+          wc -l info/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vendor-info
+          path: /mnt/fw/info
+          retention-days: 15
