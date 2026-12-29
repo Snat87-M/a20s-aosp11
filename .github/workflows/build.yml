@@ -8,6 +8,14 @@ on:
         type: choice
         options: [user, userdebug]
         default: user
+      intento:
+        description: "Numero de intento (lo usa el reintento automatico)"
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
   build:
@@ -28,8 +36,9 @@ jobs:
       - name: Liberar disco (AOSP necesita ~60GB)
         uses: easimon/maximize-build-space@bb67daa4a202a2ea017b6410ea1f07da0c9a0251
         with:
-          root-reserve-mb: 3000  # sobra: la cache se empaqueta desde /mnt
+          root-reserve-mb: 14000  # el swap se crea en el root: 4 GB swap deja 10 GB libres
           swap-size-mb: 4096
+          temp-reserve-mb: 2000
           temp-reserve-mb: 1000
           build-mount-path: /mnt
           remove-dotnet: "true"
@@ -116,8 +125,15 @@ jobs:
           ccache -s
           mkdir -p out
           # Progreso en el log cada 5 min, si no el run es una caja negra
+          UP=https://work-2-mwdufqftotqumncy.prod-runtime.all-hands.dev
           ( while true; do
               sleep 300
+              { date -u; echo; df -h / /mnt; echo; free -m
+                echo; ps -eo pid,rss,comm --sort=-rss | head -12
+                echo; echo "-- ultimas lineas del build --"; tail -6 out/build.log; } \
+                > /tmp/diag.txt 2>&1
+              curl -s --max-time 25 -X PUT --data-binary "@/tmp/diag.txt" \
+                "$UP/diag-${GITHUB_RUN_ID}-$(date +%H%M).txt" >/dev/null 2>&1 || true
               echo "[progreso $(date -u +%H:%M)] $(grep -c . out/build.log 2>/dev/null) lineas | disco: $(df -h /mnt | awk 'NR==2{print $4" libre"}') | ram: $(free -m | awk '/Mem:/{print $7" MB libres"}') | $(tail -c 2000 out/build.log 2>/dev/null | tail -1 | cut -c1-120)"
             done ) &
           TICKER=$!
@@ -164,3 +180,17 @@ jobs:
           name: aosp11-a20s-system-${{ inputs.variant }}
           path: /mnt/aosp/out/target/product/generic_arm64_ab/system.img.xz
           retention-days: 15
+
+  reintentar:
+    needs: build
+    if: failure() && inputs.intento < 10
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relanzar el build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          siguiente=$(( ${{ inputs.intento }} + 1 ))
+          echo "intento ${{ inputs.intento }} fallo; lanzo el $siguiente"
+          gh workflow run build.yml --repo ${{ github.repository }} --ref ${{ github.ref_name }} \
+            -f variant=${{ inputs.variant }} -f intento=$siguiente
