@@ -12,6 +12,10 @@ PRODUCT_MANUFACTURER := samsung
 
 PRODUCT_CHARACTERISTICS := nosdcard
 
+# Animacion de arranque propia (tools/bootanimation.py la genera)
+PRODUCT_COPY_FILES += \
+    device/samsung/a20s/prebuilt/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
+
 # Overlay propio: los defaults del sistema salen de fabrica con los valores
 # de este telefono, no con los genericos de AOSP.
 DEVICE_PACKAGE_OVERLAYS += device/samsung/a20s/overlay
