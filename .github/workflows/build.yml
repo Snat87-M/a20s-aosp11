@@ -28,8 +28,8 @@ jobs:
       - name: Liberar disco (AOSP necesita ~60GB)
         uses: easimon/maximize-build-space@bb67daa4a202a2ea017b6410ea1f07da0c9a0251
         with:
-          root-reserve-mb: 10000  # espacio para empaquetar la cache
-          swap-size-mb: 8192
+          root-reserve-mb: 3000  # sobra: la cache se empaqueta desde /mnt
+          swap-size-mb: 4096
           temp-reserve-mb: 1000
           build-mount-path: /mnt
           remove-dotnet: "true"
@@ -102,26 +102,33 @@ jobs:
           set -e
           source build/envsetup.sh
           lunch aosp_arm64_ab-${{ inputs.variant }}
+          mkdir -p /mnt/tmp
+          export TMPDIR=/mnt/tmp TMP=/mnt/tmp TEMP=/mnt/tmp
+          export WITH_DEXPREOPT=false DONT_DEXPREOPT_PREBUILTS=true
           export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache CCACHE_DIR=$PWD/out/ccache
           mkdir -p "$CCACHE_DIR"
           # Comprimido: entran el doble de objetos en el mismo limite del cache
           ccache --set-config=compression=true 2>/dev/null || true
           ccache --set-config=compression_level=6 2>/dev/null || true
           ccache --set-config=sloppiness=include_file_mtime,time_macros,file_stat_matches 2>/dev/null || true
-          ccache -M 4500M
+          ccache -M 9000M
           ccache -z
           ccache -s
           mkdir -p out
           # Progreso en el log cada 5 min, si no el run es una caja negra
           ( while true; do
               sleep 300
-              echo "[progreso $(date -u +%H:%M)] $(tail -c 4000 out/build.log 2>/dev/null | tr '\n' ' ' | tail -c 220)"
+              echo "[progreso $(date -u +%H:%M)] $(grep -c . out/build.log 2>/dev/null) lineas | disco: $(df -h /mnt | awk 'NR==2{print $4" libre"}') | ram: $(free -m | awk '/Mem:/{print $7" MB libres"}') | $(tail -c 2000 out/build.log 2>/dev/null | tail -1 | cut -c1-120)"
             done ) &
           TICKER=$!
           trap 'kill $TICKER 2>/dev/null' EXIT
           set -o pipefail
           # Cortar antes del limite del job (350m) para alcanzar a guardar la cache
-          timeout -k 5m -s INT 300m build/soong/soong_ui.bash --make-mode -j4 systemimage 2>&1 | tee out/build.log | grep -E "^(\[|error:|FAILED:|ninja: )" || true
+          timeout -k 5m -s INT 300m build/soong/soong_ui.bash --make-mode -j4 systemimage 2>&1 \
+            | tee out/build.log \
+            | grep -E "error:|FAILED:|ninja: error|Killed|No space left" || true
+          echo "--- ultimas lineas del build ---"
+          tail -15 out/build.log
           OUT=out/target/product/generic_arm64_ab
           ls -l $OUT/system.img
           df -h /mnt
