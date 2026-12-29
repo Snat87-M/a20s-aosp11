@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
+
       - name: Ocultar el ID en los logs
         run: |
           ID=$(jq -r .inputs.drive_id "$GITHUB_EVENT_PATH")
@@ -33,7 +35,16 @@ jobs:
         run: |
           sudo mkdir -p /mnt/fw && sudo chown "$USER" /mnt/fw && cd /mnt/fw
           gdown --quiet -O fw.zip "https://drive.google.com/uc?id=$DRIVE_ID"
-          unzip -q fw.zip 'AP_*' && rm fw.zip
+          unzip -q fw.zip && rm fw.zip
+          A="python3 $GITHUB_WORKSPACE/tools/analyze-fw.py"
+          : > resumen.txt
+          for f in *.tar.md5; do $A md5 "$f" | tee -a resumen.txt; done
+          rm -f BL_* CP_* CSC_* HOME_CSC_*
+          for img in system vendor; do
+            echo "$img: $(tar -xOf AP_* $img.img.ext4.lz4 | lz4 -dc 2>/dev/null | $A sparse -)" | tee -a resumen.txt
+          done
+          tar -xf AP_* boot.img.lz4 && lz4 -d -q --rm boot.img.lz4 boot.img
+          $A boot boot.img | tee -a resumen.txt && rm boot.img
           echo "=== Contenido del AP ==="; tar -tvf AP_* | tee ap-contents.txt
           mkdir out
           if grep -q ' super\.img' ap-contents.txt; then
@@ -57,6 +68,39 @@ jobs:
           (cd mnt && sudo find . -printf '%M %s %p %l\n' | sort -k3) > info/vendor-files.txt
           sudo cat mnt/build.prop > info/vendor-build.prop
           sudo cat mnt/etc/vintf/manifest.xml > info/vintf-manifest.xml
+          mkdir -p info/etc
+          for d in init vintf permissions; do
+            [ -d mnt/etc/$d ] && sudo cp -r mnt/etc/$d info/etc/
+          done
+          sudo chown -R "$USER" info
+          cp resumen.txt info/
+          {
+            echo "=== PROPS"
+            grep -E "abilist|ro\.treble|vndk|board\.platform|first_api|version\.sdk|version\.release|security_patch|build\.fingerprint|zygote" info/vendor-build.prop || true
+            echo "=== ARCHIVOS"
+            for d in bin/hw lib/hw lib64/hw; do echo "$d: $(find mnt/$d -type f 2>/dev/null | wc -l)"; done
+            echo "lib: $(find mnt/lib -name '*.so' 2>/dev/null | wc -l)  lib64: $(find mnt/lib64 -name '*.so' 2>/dev/null | wc -l)"
+            echo "sepolicy vendor: $(cat mnt/etc/selinux/plat_sepolicy_vers.txt 2>/dev/null)"
+            echo "=== HALs"
+            python3 - info <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = glob.glob(sys.argv[1] + "/vintf-manifest.xml") + glob.glob(sys.argv[1] + "/etc/vintf/**/*.xml", recursive=True)
+          seen, bad = set(), 0
+          for f in files:
+              try:
+                  root = ET.parse(f).getroot()
+              except ET.ParseError as e:
+                  print("XML con error:", f, e); bad += 1; continue
+              if root.tag != "manifest":
+                  continue
+              for h in root.findall("hal"):
+                  vers = [v.text for v in h.findall("version")] + [x.text for x in h.findall("fqname")]
+                  seen.add(f"{h.findtext('name')} {','.join(sorted(set(vers)))}")
+          print("\n".join(sorted(seen)))
+          print(f"XML de vintf revisados: {len(files)}, con error: {bad}")
+          PY
+          } | tee info/analisis.txt
+          cat resumen.txt
           sudo umount mnt
           wc -l info/*
 
