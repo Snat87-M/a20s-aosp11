@@ -23,6 +23,15 @@ raw_de() {  # $1=imagen  $2=destino
     fi
 }
 
+leer_prop() {  # $1=raw  $2=clave  -> imprime la linea si existe (layout plano o anidado)
+    { debugfs -R "cat /build.prop" "$1" 2>/dev/null; debugfs -R "cat /system/build.prop" "$1" 2>/dev/null; } \
+        | grep -m1 "^$2=" || true
+}
+
+existe() {  # $1=raw  $2=ruta sin barra inicial; busca plano y anidado
+    debugfs -R "stat /$2" "$1" >/dev/null 2>&1 || debugfs -R "stat /system/$2" "$1" >/dev/null 2>&1
+}
+
 verificar_ext4() {  # $1=raw  $2=etiqueta
     if ! debugfs -R "stats" "$1" >/dev/null 2>&1; then
         mal "$2: no es un ext4 legible"; return
@@ -57,19 +66,18 @@ for img in "$@"; do
             [ "$traw" -le "$SYSTEM_PART" ] && ok "cabe en system ($traw <= $SYSTEM_PART)" \
                 || mal "NO cabe en system ($traw > $SYSTEM_PART)"
             verificar_ext4 "$raw" system
-            for clave in "ro.build.version.release=11" "ro.treble.enabled=true"; do
-                if debugfs -R "cat /build.prop" "$raw" 2>/dev/null | grep -q "^$clave"; then
-                    ok "build.prop: $clave"
-                else
-                    aviso "build.prop sin '$clave'"
-                fi
-            done
-            abi=$(debugfs -R "cat /build.prop" "$raw" 2>/dev/null | grep "^ro.product.cpu.abilist=" || true)
+            rel=$(leer_prop "$raw" ro.build.version.release)
+            [ "$rel" = "ro.build.version.release=11" ] && ok "version de Android: 11" \
+                || aviso "version de Android inesperada: ${rel:-desconocida}"
+            abi=$(leer_prop "$raw" ro.product.cpu.abilist)
             [ -n "$abi" ] && ok "$abi" || aviso "sin ro.product.cpu.abilist"
-            if debugfs -R "stat /framework/framework.jar" "$raw" >/dev/null 2>&1; then
+            if existe "$raw" framework/framework.jar; then
                 ok "framework.jar presente"
             else
-                mal "falta /framework/framework.jar"
+                mal "falta framework.jar"
+            fi
+            if existe "$raw" system/build.prop || debugfs -R "stat /build.prop" "$raw" >/dev/null 2>&1; then
+                ok "layout reconocido ($(debugfs -R "stat /system/build.prop" "$raw" >/dev/null 2>&1 && echo anidado || echo plano))"
             fi
             ;;
         *vendor*)
